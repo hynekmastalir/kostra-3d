@@ -83,3 +83,7 @@ Vedle tanců jsou v záložce Tance další části:
 - **Vlastní:** skládání choreografie z kroků hotových tanců na vybranou hudbu, ukládání sestav.
 - **Fyzika:** tažení končetin, hlavy a trupu, klepnutím šťouchnutí, zvednutí za pánev a pád (z velké výšky se kostra rozsype).
 - **Studio:** 21 převleků (klobouky a čepice, koruna, svatozář, králičí uši, brýle, sluchátka, afro, motýlek, šála, řetěz, batoh, plášť, křídla) a 10 scén (disko, ulice, noc, pláž, vesmír, pódium, zima, hrad, moře) a nahrávání videa (webm nebo mp4 podle prohlížeče) ke stažení nebo sdílení.
+
+## Záložka Učení
+
+Osnova látky o osové kostře, kostře končetin, pánvi a dolní končetině podle školních poznámek. U každého tématu se v modelu ukážou jen potřebné kosti (u párových kostí lze přepnout pravou, levou nebo obě strany), vedle je stručný text a odškrtnutí „Tohle už umím“ (ukládá se v prohlížeči). Obsah je v `src/learn.js`, kostrč v 3D modelu chybí.
