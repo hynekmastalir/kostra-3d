@@ -92,8 +92,8 @@ Osnova látky o osové kostře, kostře končetin, pánvi a dolní končetině p
 
 Záložka **Svaly** (výchozí) ukazuje kostru se svaly a šlachami, záložka **Kosti** obsahuje prohlížeč, kartičky, test, učení a tance.
 Ve Svalech jde vypínat části těla (i s kostmi), strany a jednotlivé svaly, a zvolit cvik (dřep, bench press, mrtvý tah):
-šířka postoje a úchopu, fáze pohybu, zátěž svalů (zelená → červená) a páky na klouby podle zadaných měr. Model kostry se nehýbe,
-páky a zátěž jsou zjednodušený odhad.
+kostra se svaly cvik předvádí s činkou a kotouči (`src/anim.js`), šířka postoje a úchopu, fáze pohybu, zátěž svalů (zelená → červená)
+a páky na klouby podle zadaných měr. Pohyb, páky i zátěž jsou zjednodušené.
 
 Přegenerování modelu svalů:
 

@@ -2,6 +2,8 @@ import { byId } from './data.js';
 import { muscles, mById, entries, byKey, REGIONS, regionName, boneIdsOfRegion, searchMuscles } from './muscles-data.js';
 import { MIRY, defaultMiry, CVIKY, levers, range, activation, load, SKUPINY, leverColor, loadColor, ROLE } from './cviceni.js';
 import { store } from './storage.js';
+import * as THREE from 'three';
+import { createAnim } from './anim.js';
 import { $, $$, esc } from './ui.js';
 
 export function createMuscles(ctx) {
@@ -13,7 +15,8 @@ export function createMuscles(ctx) {
   const P = ex => par[ex] ??= { kg: 150, max: CVIKY[ex].max, ...Object.fromEntries(Object.entries(CVIKY[ex].c).map(([k, v]) => [k, v[0]])) };
   const saveCfg = () => store.set('muscles', cfg), savePar = () => store.set('cvik', par);
   const off = new Set();                       // svaly skryté uživatelem (id)
-  let selected = null, ex = null, ph = 0, anim = 0, loads = {};
+  let selected = null, ex = null, ph = 0, anim = 0, loads = {}, camBack = null;
+  const body = createAnim(viewer, muscles);
 
   root.innerHTML = `
     <div class="section search">
@@ -30,15 +33,22 @@ export function createMuscles(ctx) {
           <label class="field grow"><span>Tvoje maximum (kg)</span><input type="number" id="max" min="20" max="400" step="2.5" inputmode="decimal"></label>
         </div>
         <div id="sliders"></div>
-        <div class="row"><button class="btn small" id="play">▶ Udělat opakování</button><button class="btn small" id="side-view">Pohled z boku</button></div>
+        <div class="row"><button class="btn small" id="play">⏸ Zastavit pohyb</button></div>
+        <div class="seg" id="views"><button data-a="1.5708">Z boku</button><button data-a="0">Zepředu</button><button data-a="3.1416">Zezadu</button><button data-a="0.8">Šikmo</button></div>
         <h3 style="margin-top:12px">Páky na klouby</h3>
         <div id="levers"></div>
-        <p class="muted small">Páka = vodorovná vzdálenost kloubu od svislice činky. Zelená je krátká, červená dlouhá (30 cm a víc). Model kostry stojí; páky se počítají pro zvolenou polohu z tvých měr.</p>
+        <p class="muted small">Páka = vodorovná vzdálenost kloubu od svislice činky. Zelená je krátká, červená dlouhá (30 cm a víc). Čísla se počítají z tvých měr; 3D kostra má vlastní proporce, takže úsečky na modelu jsou jen přibližné.</p>
         <h3>Zatížení svalů</h3>
         <div id="loads"></div>
         <p class="muted small">Orientační odhad (role svalu × váha vůči maximu), ne měření.</p>
       </div>
       <details class="miry"><summary>Moje míry (cm)</summary><div id="miry"></div><button class="btn small" id="miry-reset">Vrátit původní</button></details>
+    </div>
+    <div class="section">
+      <h3>Barvy</h3>
+      <div class="seg" id="mcolors"><button data-v="real">Realistické</button><button data-v="distinct">Podle částí</button></div>
+      <label class="check"><input type="checkbox" id="mghost"> <span>Vybraný sval plný, ostatní vyblednou</span></label>
+      <label class="field"><span>Síla vyblednutí: <b id="mghost-val"></b></span><input type="range" id="mstrength" min="0" max="95" step="1"></label>
     </div>
     <div class="section">
       <h3>Zobrazení částí</h3>
@@ -48,12 +58,6 @@ export function createMuscles(ctx) {
       <div class="seg" id="mside" style="margin-top:8px"><button data-v="obě">Obě strany</button><button data-v="pravá">Jen pravá</button><button data-v="levá">Jen levá</button></div>
       <label class="field" style="margin-top:8px"><span>Viditelnost kostí: <b id="bones-val"></b></span><input type="range" id="mbones" min="0" max="100" step="5"></label>
     </div>
-    <div class="section">
-      <h3>Barvy</h3>
-      <div class="seg" id="mcolors"><button data-v="real">Realistické</button><button data-v="distinct">Podle částí</button></div>
-      <label class="check"><input type="checkbox" id="mghost"> <span>Vybraný sval plný, ostatní vyblednou</span></label>
-      <label class="field"><span>Síla vyblednutí: <b id="mghost-val"></b></span><input type="range" id="mstrength" min="0" max="95" step="1"></label>
-    </div>
     <div class="section tree"><h3>Seznam svalů</h3><div id="mtree"></div></div>`;
 
   // ---------- viditelnost ----------
@@ -61,6 +65,7 @@ export function createMuscles(ctx) {
   function applyVis() {
     for (const m of muscles) viewer.setMuscleVisible(m.id, shown(m));
     viewer.muscleVisChanged();
+    if (ex) drawLevers();
     if (selected && !shown(mById.get(selected))) deselect();
     syncUI();
   }
@@ -121,7 +126,7 @@ export function createMuscles(ctx) {
   // ---------- výběr svalu ----------
   function select(id, { focus = false } = {}) {
     const m = mById.get(id); if (!m) return;
-    selected = id; viewer.setFocus(id, 'focus'); if (focus) viewer.focusBone(id);
+    selected = id; viewer.setFocus(id, 'focus'); if (focus && !ex) viewer.focusBone(id);
     const pct = loads[m.key];
     info.hidden = false;
     info.innerHTML = `<div class="info-head"><h2>${esc(m.cs)}</h2><button class="icon-sm" data-a="close" aria-label="Zavřít">✕</button></div>
@@ -143,8 +148,8 @@ export function createMuscles(ctx) {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a || !selected) return;
     const m = mById.get(selected);
     if (a === 'hide') { byKey.get(m.key).ids.forEach(id => off.add(id)); deselect(); applyVis(); }
-    else if (a === 'iso') { muscles.forEach(x => x.key === m.key ? off.delete(x.id) : off.add(x.id)); applyVis(); viewer.focusBone(selected); }
-    else if (a === 'fly') viewer.focusBone(selected);
+    else if (a === 'iso') { muscles.forEach(x => x.key === m.key ? off.delete(x.id) : off.add(x.id)); applyVis(); if (!ex) viewer.focusBone(selected); }
+    else if (a === 'fly') { if (!ex) viewer.focusBone(selected); }
     else deselect();
   });
   viewer.onTap(id => {
@@ -179,37 +184,27 @@ export function createMuscles(ctx) {
   ghostEl.onchange = () => { cfg.ghost = ghostEl.checked; saveCfg(); applyGhost(); };
   strEl.oninput = () => { cfg.strength = strEl.value / 100; saveCfg(); applyGhost(); };
 
-  // ---------- cvičení: páky ----------
-  // polohy kloubů na modelu: průměr vrcholů u horního / dolního konce kosti
-  const anchorCache = new Map();
-  function anchor(en, end) {
-    const k = en + end; if (anchorCache.has(k)) return anchorCache.get(k);
-    const b = [...viewer.meshes.keys()].map(id => byId.get(id)).find(x => x.en === en); const g = viewer.meshes.get(b.id).geometry;
-    const bb = g.boundingBox, pos = g.attributes.position; let n = 0; const s = [0, 0, 0];
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i);
-      if (end === 'top' ? y < bb.max.y - 3.5 : end === 'bottom' ? y > bb.min.y + 3.5 : false) continue;
-      s[0] += pos.getX(i); s[1] += y; s[2] += pos.getZ(i); n++;
-    }
-    const r = s.map(v => v / n); anchorCache.set(k, r); return r;
-  }
-  const JOINTS = {
-    'Koleno': () => ['right', 'left'].map(s => anchor(`${s} femur`, 'bottom')),
-    'Kyčel': () => ['right', 'left'].map(s => anchor(`${s} femur`, 'top')),
-    'Spodní záda': () => [anchor('third lumbar vertebra', 'all')],
-    'Rameno': () => ['right', 'left'].map(s => anchor(`${s} humerus`, 'top')),
-    'Loket': () => ['right', 'left'].map(s => anchor(`${s} humerus`, 'bottom')),
-  };
+  // ---------- cvičení: pohyb, činka a páky ----------
   function drawLevers() {
-    if (!ex) { viewer.setOverlay([]); return; }
+    if (!ex) { body.reset(); viewer.setOverlay([]); return; }
     const p = P(ex), c = CVIKY[ex], now = levers(ex, D, p, ph), rg = range(ex, D, p);
     const hi = Math.max(...now), lo = Math.min(...now);
-    viewer.setOverlay(c.joints.flatMap((j, i) => JOINTS[j]().map(from => ({ from, len: now[i], color: leverColor(now[i]), big: now[i] === hi }))));
+    const pose = body.pose(ex, p, ph, p.kg);
+    // úsečka od kloubu vodorovně ke svislici činky; u pohledu z boku je to přímo páka
+    viewer.setOverlay(c.joints.flatMap((j, i) => pose.joints[j].map(from => ({ from, to: new THREE.Vector3(from.x, from.y, pose.bar.z), color: leverColor(now[i]), big: now[i] === hi }))));
     $('#levers', root).innerHTML = c.joints.map((j, i) => `<div class="lever" style="border-color:${leverColor(now[i])}">
       <b>${j}${now[i] === hi ? ' <span class="badge">největší</span>' : now[i] === lo ? ' <span class="badge">nejmenší</span>' : ''}</b>
       <span><b>${now[i].toFixed(1)} cm</b> · ${Math.round((ex === 'bp' ? p.kg / 2 : p.kg) * 9.81 * now[i] / 100)} Nm</span>
       <small>během pohybu ${rg.min[i].toFixed(1)}–${rg.max[i].toFixed(1)} cm</small></div>`).join('');
   }
+  function view(azimuth) {
+    const target = new THREE.Vector3(0, ex === 'bp' ? -22 : -8, ex === 'bp' ? -12 : 0);
+    const dist = (ex === 'bp' ? 330 : 390) * Math.max(1, .8 / viewer.camera.aspect);
+    viewer.controls.target.copy(target);
+    viewer.camera.position.set(Math.sin(azimuth) * dist, target.y + dist * .16, Math.cos(azimuth) * dist);
+    viewer.camera.lookAt(target); viewer.controls.update(); viewer.requestRender();
+  }
+  $('#views', root).addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) view(+b.dataset.a); });
   function drawLoads() {
     const p = P(ex), act = activation(ex, p);
     $('#loads', root).innerHTML = Object.entries(act).map(([g, lvl]) => [SKUPINY[g][0], load(lvl, p.kg, p.max)]).sort((a, b) => b[1] - a[1])
@@ -232,28 +227,36 @@ export function createMuscles(ctx) {
   for (const id of ['kg', 'max']) $('#' + id, root).onchange = e => {
     const p = P(ex); p[id] = Math.min(400, Math.max(20, +e.target.value || p[id])); e.target.value = p[id]; savePar(); refreshEx();
   };
-  function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = 0; }
-  function setExercise(v) {
-    stopAnim(); ex = v || null; if (ex) ph = CVIKY[ex].phDefault;
-    $('#ex-box', root).hidden = !ex;
-    $$('#ex button', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (ex || ''))));
-    if (ex) { buildSliders(); refreshEx(); } else { loads = {}; applyColors(); drawLevers(); if (selected) select(selected); }
-  }
-  $('#ex', root).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setExercise(b.dataset.v); });
-  $('#play', root).onclick = () => {
-    stopAnim(); const t0 = performance.now();
+  function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = 0; $('#play', root).textContent = '▶ Spustit pohyb'; }
+  function playAnim() {
+    stopAnim(); $('#play', root).textContent = '⏸ Zastavit pohyb';
+    // fáze navazuje na současnou polohu
+    const w0 = ex === 'bp' ? 1 - ph : ph, t0 = performance.now() - Math.acos(1 - 2 * w0) / (2 * Math.PI) * 3600;
+    let last = 0;
     const step = t => {
-      const q = Math.min(1, (t - t0) / 3200), w = (1 - Math.cos(q * 2 * Math.PI)) / 2;
+      anim = requestAnimationFrame(step);
+      if (t - last < 30) return; last = t;
+      const w = (1 - Math.cos((t - t0) / 3600 * 2 * Math.PI)) / 2;
       ph = ex === 'bp' ? 1 - w : w;
       $('input', phaseField).value = Math.round(ph * 100); $('b', phaseField).textContent = Math.round(ph * 100); drawLevers();
-      anim = q < 1 ? requestAnimationFrame(step) : 0;
     };
     anim = requestAnimationFrame(step);
-  };
-  $('#side-view', root).onclick = () => {
-    const t = viewer.controls.target, dist = viewer.camera.position.distanceTo(t);
-    viewer.camera.position.set(t.x + dist, t.y, t.z); viewer.controls.update(); viewer.requestRender();
-  };
+  }
+  function setExercise(v) {
+    stopAnim(); const was = ex; ex = v || null; if (ex) ph = CVIKY[ex].phDefault;
+    if (ex && !was) camBack = [viewer.camera.position.clone(), viewer.controls.target.clone()];
+    $('#ex-box', root).hidden = !ex;
+    $$('#ex button', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (ex || ''))));
+    if (ex) { buildSliders(); refreshEx(); view(ex === 'bp' ? 1.15 : .9); playAnim(); }
+    else {
+      loads = {}; applyColors(); drawLevers(); if (selected) select(selected);
+      if (was && camBack) { viewer.camera.position.copy(camBack[0]); viewer.controls.target.copy(camBack[1]); viewer.controls.update(); viewer.requestRender(); }
+    }
+  }
+  $('#ex', root).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setExercise(b.dataset.v); });
+  $('#play', root).onclick = () => { if (anim) stopAnim(); else playAnim(); };
+  // posun po fázi zastaví automatický pohyb
+  $('#sliders', root).addEventListener('input', e => { if (e.target === $('input', phaseField)) stopAnim(); }, true);
 
   // ---------- moje míry ----------
   const miryEl = $('#miry', root);
@@ -269,9 +272,9 @@ export function createMuscles(ctx) {
 
   return {
     enter() {
-      root.hidden = false; viewer.setMuscleMode(true); applyGhost(); applyBones(); applyColors(); applyVis(); drawLevers();
+      root.hidden = false; viewer.setMuscleMode(true); applyGhost(); applyBones(); applyColors(); applyVis();
       if (selected) select(selected);
     },
-    leave() { stopAnim(); root.hidden = true; info.hidden = true; viewer.setOverlay([]); viewer.setMuscleMode(false); viewer.setFocus(null); },
+    leave() { if (ex) setExercise(null); stopAnim(); root.hidden = true; info.hidden = true; viewer.setOverlay([]); viewer.setMuscleMode(false); viewer.setFocus(null); },
   };
 }

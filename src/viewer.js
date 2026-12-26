@@ -153,13 +153,16 @@ export class Viewer {
   setOverlay(items) {
     for (const o of this.overlay.children) o.material.dispose();
     this.overlay.clear();
-    for (const { from, len, color, big } of items) {
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const { from, to, color, big } of items) {
       const mat = () => new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
-      const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, mat()); m.position.set(x, y, z); m.renderOrder = 10; this.overlay.add(m); return m; };
-      const [x, y, z] = from, L = Math.max(len, .2);
-      add(this._ovSphere, x, y, z).scale.setScalar(big ? 3 : 2);
-      const rod = add(this._ovCyl, x, y, z + L / 2); rod.scale.set(.7, L, .7); rod.rotation.x = Math.PI / 2;
-      add(this._ovSphere, x, y, z + L).scale.setScalar(1.3);
+      const add = (geo, p) => { const m = new THREE.Mesh(geo, mat()); m.position.copy(p); m.renderOrder = 10; this.overlay.add(m); return m; };
+      const d = to.clone().sub(from), len = d.length();
+      add(this._ovSphere, from).scale.setScalar(big ? 2.8 : 1.9);
+      if (len > .3) {
+        const rod = add(this._ovCyl, from.clone().addScaledVector(d, .5)); rod.scale.set(.6, len, .6); rod.quaternion.setFromUnitVectors(up, d.normalize());
+        add(this._ovSphere, to).scale.setScalar(1.1);
+      }
     }
     this.requestRender();
   }
