@@ -44,6 +44,11 @@ export class Viewer {
 
     this.meshes = new Map();      // id -> Mesh
     this.hidden = new Set();
+    this.muscles = new Map();     // id -> Mesh (svaly a šlachy)
+    this.muscleGroup = new THREE.Group(); this.muscleGroup.visible = false; this.scene.add(this.muscleGroup);
+    this.muscleMode = false; this.boneOpacity = 1;
+    this.overlay = new THREE.Group(); this.scene.add(this.overlay);   // páky: kuličky v kloubech a úsečky
+    this._ovSphere = new THREE.SphereGeometry(1, 16, 12); this._ovCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
     this.colorMode = 'real';
     this.ghostOn = true; this.ghostStrength = 0.85;
     this.focusId = null; this.focusKind = 'focus';
@@ -63,7 +68,7 @@ export class Viewer {
   }
 
   // ---------- načtení ----------
-  async load(url, expectedBytes, onProgress) {
+  async _download(url, expectedBytes, onProgress) {
     const res = await fetch(url);
     if (!res.ok) throw new Error('Model se nepodařilo stáhnout (' + res.status + ')');
     let buf;
@@ -80,6 +85,11 @@ export class Viewer {
       buf = all.buffer;
     } else buf = await res.arrayBuffer();
     onProgress?.(0.98);
+    return buf;
+  }
+
+  async load(url, expectedBytes, onProgress) {
+    const buf = await this._download(url, expectedBytes, onProgress);
     const gltf = await new GLTFLoader().parseAsync(buf, '');
     const sums = {};
     const found = [];
@@ -113,6 +123,45 @@ export class Viewer {
     this.refreshMaterials();
     this.fitAll(false);
     onProgress?.(1);
+  }
+
+  async loadMuscles(url, expectedBytes, onProgress, list) {
+    const buf = await this._download(url, expectedBytes, onProgress);
+    const gltf = await new GLTFLoader().parseAsync(buf, '');
+    const byMid = new Map(list.map(m => [m.id, m]));
+    const found = []; (gltf.scene || gltf.scenes[0]).traverse(o => { if (o.isMesh) found.push(o); });
+    for (const obj of found) {
+      const m = byMid.get(obj.name); if (!m) continue;
+      obj.geometry.computeBoundingBox(); obj.geometry.computeBoundingSphere();
+      obj.material = new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.62, metalness: 0 });
+      obj.userData = { id: m.id, center: obj.geometry.boundingBox.getCenter(new THREE.Vector3()), radius: obj.geometry.boundingSphere.radius, col: new THREE.Color(m.color), muscle: true };
+      this.muscles.set(m.id, obj); this.muscleGroup.add(obj);
+    }
+    onProgress?.(1);
+  }
+
+  setMuscleMode(on) {
+    this.muscleMode = on; this.muscleGroup.visible = on;
+    if (!on) this.boneOpacity = 1;
+    this._rebuildPickables(); this.refreshMaterials();
+  }
+  setBoneOpacity(o) { this.boneOpacity = o; this.refreshMaterials(); }
+  setMuscleColor(id, color) { const m = this.muscles.get(id); if (m) m.userData.col.set(color); }
+  setMuscleVisible(id, v) { const m = this.muscles.get(id); if (m) m.visible = v; }
+  muscleVisChanged() { this._rebuildPickables(); this.refreshMaterials(); }
+  // Páky: z bodu v kloubu vodorovně dopředu o délku páky (cm); vše se kreslí i přes svaly.
+  setOverlay(items) {
+    for (const o of this.overlay.children) o.material.dispose();
+    this.overlay.clear();
+    for (const { from, len, color, big } of items) {
+      const mat = () => new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+      const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, mat()); m.position.set(x, y, z); m.renderOrder = 10; this.overlay.add(m); return m; };
+      const [x, y, z] = from, L = Math.max(len, .2);
+      add(this._ovSphere, x, y, z).scale.setScalar(big ? 3 : 2);
+      const rod = add(this._ovCyl, x, y, z + L / 2); rod.scale.set(.7, L, .7); rod.rotation.x = Math.PI / 2;
+      add(this._ovSphere, x, y, z + L).scale.setScalar(1.3);
+    }
+    this.requestRender();
   }
 
   // ---------- vykreslování ----------
@@ -163,7 +212,7 @@ export class Viewer {
   }
 
   _placeHull(hull, id, kind) {
-    const m = id && this.meshes.get(id);
+    const m = id && (this.meshes.get(id) || (this.muscleMode && this.muscles.get(id)));
     if (!m || !m.visible) { hull.visible = false; return; }
     hull.geometry = m.geometry; hull.position.copy(m.position);
     hull.material.color.set(FOCUS_COLORS[kind]);
@@ -180,16 +229,26 @@ export class Viewer {
 
   refreshMaterials() {
     const anyFocus = !!(this.focusId || this.markId);
+    const bo = this.boneOpacity;
     for (const [id, m] of this.meshes) {
       const isF = id === this.focusId, isM = id === this.markId;
       const ghost = this.ghostOn && anyFocus && !isF && !isM;
       const mat = m.material;
       mat.color.copy(this.colorMode === 'real' ? m.userData.real : m.userData.distinct);
-      if (mat.transparent !== ghost) { mat.transparent = ghost; mat.needsUpdate = true; }   // mění define OPAQUE v shaderu
-      mat.opacity = ghost ? 1 - this.ghostStrength : 1; mat.depthWrite = !ghost;
+      const trans = ghost || bo < 1;
+      if (mat.transparent !== trans) { mat.transparent = trans; mat.needsUpdate = true; }   // mění define OPAQUE v shaderu
+      mat.opacity = (ghost ? 1 - this.ghostStrength : 1) * bo; mat.depthWrite = !trans;
       if (isF || isM) { mat.emissive.set(FOCUS_COLORS[isF ? this.focusKind : this.markKind]); mat.emissiveIntensity = 0.22; }
       else { mat.emissive.set(0x000000); mat.emissiveIntensity = 1; }
-      m.renderOrder = ghost ? 1 : 0;
+      m.renderOrder = trans ? 1 : 0;
+    }
+    if (this.muscleMode) for (const [id, m] of this.muscles) {
+      const isF = id === this.focusId, ghost = this.ghostOn && anyFocus && !isF, mat = m.material;
+      mat.color.copy(m.userData.col);
+      if (mat.transparent !== ghost) { mat.transparent = ghost; mat.needsUpdate = true; }
+      mat.opacity = ghost ? 1 - this.ghostStrength : 1; mat.depthWrite = !ghost;
+      if (isF) { mat.emissive.set(FOCUS_COLORS[this.focusKind]); mat.emissiveIntensity = 0.3; } else { mat.emissive.set(0x000000); mat.emissiveIntensity = 1; }
+      m.renderOrder = ghost ? 2 : 0;
     }
     this._placeHull(this.focusHull, this.focusId, this.focusKind);
     this._placeHull(this.markHull, this.markId, this.markKind);
@@ -221,7 +280,7 @@ export class Viewer {
     if (delta.lengthSq() < 0.01) return;
     this._flyTo(this.camera.position.clone().add(delta), c, 450);
   }
-  _rebuildPickables() { this.pickables = [...this.meshes.values()].filter(m => m.visible); }
+  _rebuildPickables() { this.pickables = [...this.meshes.values(), ...(this.muscleMode ? this.muscles.values() : [])].filter(m => m.visible); }
 
   // ---------- rozložení ----------
   setExplode(t) {
@@ -279,7 +338,7 @@ export class Viewer {
   resetView() { this.fitAll(true); }
 
   focusBone(id, animate = true) {
-    const m = this.meshes.get(id); if (!m) return;
+    const m = this.meshes.get(id) || this.muscles.get(id); if (!m) return;
     const c = m.userData.center.clone().add(m.position);
     const r = m.userData.radius;
     const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));

@@ -70,7 +70,7 @@ export const CATALOG = [
   ['predlokti', 'ecrb', 'Krátký vřetenní natahovač zápěstí', 'm. extensor carpi radialis brevis', 'Natahuje zápěstí, stabilizuje ho při stisku.', [[S + 'extensor carpi radialis brevis']]],
   ['predlokti', 'ed', 'Společný natahovač prstů', 'm. extensor digitorum', 'Natahuje prsty II až V a zápěstí.', [[S + 'extensor digitorum']]],
   ['predlokti', 'edm', 'Natahovač malíku', 'm. extensor digiti minimi', 'Natahuje malík.', [[S + 'extensor digiti minimi']]],
-  ['predlokti', 'ecu', 'Loketní natahovač zápěstí', 'm. extensor carpi ulnaris', 'Natahuje zápěstí a naklání ho k malíkové straně.', [[S + 'extensor carpi ulnaris']]],
+  ['predlokti', 'ecu', 'Loketní natahovač zápěstí', 'm. extensor carpi ulnaris', 'Natahuje zápěstí a naklání ho k malíkové straně.', [['humeral head of {s} extensor carpi ulnaris', 'hlava pažní'], ['ulnar head of {s} extensor carpi ulnaris', 'hlava loketní']]],
   ['predlokti', 'supinator', 'Sval supinátor', 'm. supinator', 'Obepíná horní část vřetenní kosti. Otáčí předloktí dlaní vzhůru (supinace).', [[S + 'supinator']]],
   ['predlokti', 'apl', 'Dlouhý odtahovač palce', 'm. abductor pollicis longus', 'Odtahuje palec od ruky a pomáhá při jeho natažení.', [[S + 'abductor pollicis longus']]],
   ['predlokti', 'epb', 'Krátký natahovač palce', 'm. extensor pollicis brevis', 'Natahuje první článek palce.', [[S + 'extensor pollicis brevis']]],

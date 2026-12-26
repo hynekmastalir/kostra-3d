@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kostra 3D – učení kostí</title>
-<meta name="description" content="Interaktivní 3D model lidské kostry s českými názvy kostí. Prohlížeč, kartičky a testy.">
+<title>Kostra 3D – svaly a kosti</title>
+<meta name="description" content="Interaktivní 3D model lidské kostry se svaly a kostmi a českými názvy. Zátěž a páky při cvičení, prohlížeč, kartičky a testy.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#12161c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,16 +22,21 @@
 <div id="app">
   <header id="top">
     <h1><span aria-hidden="true">🦴</span> <span class="t">Kostra 3D</span></h1>
-    <nav id="tabs" role="tablist" aria-label="Režim">
-      <button role="tab" data-mode="browse" aria-selected="true">Prohlížeč</button>
-      <button role="tab" data-mode="cards" aria-selected="false">Kartičky</button>
-      <button role="tab" data-mode="quiz" aria-selected="false">Test</button>
-      <button role="tab" data-mode="learn" aria-selected="false">Učení</button>
-      <button role="tab" data-mode="dance" aria-selected="false">Tance</button>
+    <nav id="tabs" role="tablist" aria-label="Část těla">
+      <button role="tab" data-top="muscles" aria-selected="true">Svaly</button>
+      <button role="tab" data-top="bones" aria-selected="false">Kosti</button>
     </nav>
     <button id="install" class="chip-btn install" hidden title="Nainstalovat aplikaci do telefonu">⬇ Instalovat</button>
     <button id="theme" class="icon-btn" aria-label="Přepnout tmavý a světlý režim" title="Tmavý / světlý režim"></button>
   </header>
+
+  <nav id="subtabs" role="tablist" aria-label="Režim" hidden>
+    <button role="tab" data-mode="browse" aria-selected="true">Prohlížeč</button>
+    <button role="tab" data-mode="cards" aria-selected="false">Kartičky</button>
+    <button role="tab" data-mode="quiz" aria-selected="false">Test</button>
+    <button role="tab" data-mode="learn" aria-selected="false">Učení</button>
+    <button role="tab" data-mode="dance" aria-selected="false">Tance</button>
+  </nav>
 
   <main id="main">
     <section id="stage" aria-label="3D model kostry">
@@ -54,7 +59,8 @@
     <aside id="panel" data-sheet="open" aria-label="Panel">
       <button id="sheet-handle" aria-label="Sbalit nebo rozbalit panel" aria-expanded="true"><span></span></button>
       <div id="panel-body">
-        <div id="view-browse"></div>
+        <div id="view-muscles"></div>
+        <div id="view-browse" hidden></div>
         <div id="view-cards" hidden></div>
         <div id="view-quiz" hidden></div>
         <div id="view-learn" hidden></div>

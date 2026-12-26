@@ -3,8 +3,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { store } from './storage.js';
 import { $, $$ } from './ui.js';
 
-const MODEL_BYTES = 8511528;               // velikost kostra.glb (kvůli ukazateli načítání)
-const ctx = { mode: 'browse', viewer: null };
+const MODEL_BYTES = 8511528, MUSCLE_BYTES = 6165720;   // velikosti GLB (kvůli ukazateli načítání)
+const ctx = { mode: 'muscles', viewer: null };
 const root = document.documentElement;
 
 // ---------- motiv ----------
@@ -71,33 +71,39 @@ async function init() {
     const { Viewer } = await import('./viewer.js');           // three.js se stahuje až po vykreslení rozhraní
     const viewer = ctx.viewer = new Viewer($('#gl'));
     viewer.setTheme(isDark());
-    await viewer.load(import.meta.env.BASE_URL + 'models/kostra.glb', MODEL_BYTES, p => {
-      bar.style.width = Math.round(p * 100) + '%'; text.textContent = `Načítám model kostry… ${Math.round(p * 100)} %`;
-    });
+    const progress = p => { bar.style.width = Math.round(p * 100) + '%'; text.textContent = `Načítám model kostry a svalů… ${Math.round(p * 100)} %`; };
+    await viewer.load(import.meta.env.BASE_URL + 'models/kostra.glb', MODEL_BYTES, p => progress(p * .58));
+    const [{ createMuscles }, { muscles }] = await Promise.all([import('./muscles.js'), import('./muscles-data.js')]);
+    await viewer.loadMuscles(import.meta.env.BASE_URL + 'models/svaly.glb', MUSCLE_BYTES, p => progress(.58 + p * .42), muscles);
     const [{ createBrowse }, { createCards }, { createQuiz }, { createDance }, { createLearn }] = await Promise.all([import('./browse.js'), import('./cards.js'), import('./quiz.js'), import('./dance.js'), import('./learn.js')]);
-    const modes = { browse: createBrowse(ctx), cards: createCards(ctx), quiz: createQuiz(ctx), learn: createLearn(ctx), dance: createDance(ctx) };
-    modes.cards.leave(); modes.quiz.leave(); modes.learn.leave(); modes.dance.leave();
-    let snap = null;
+    const clean = viewer.snapshot();                         // výchozí stav: všechny kosti vidět
+    const modes = { muscles: createMuscles(ctx), browse: createBrowse(ctx), cards: createCards(ctx), quiz: createQuiz(ctx), learn: createLearn(ctx), dance: createDance(ctx) };
+    modes.browse.leave(); modes.cards.leave(); modes.quiz.leave(); modes.learn.leave(); modes.dance.leave();
+    const snaps = { muscles: clean, browse: clean };         // Svaly i Prohlížeč si pamatují vlastní skryté kosti
+    let boneMode = 'browse';
 
     function setMode(m) {
       if (m === ctx.mode) return;
       const prev = ctx.mode;
-      if (prev === 'browse') snap = viewer.snapshot();
+      if (prev in snaps) snaps[prev] = viewer.snapshot();
       modes[prev].leave();
       ctx.mode = m;
-      $$('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
-      if (m === 'browse') { viewer.setMark(null); viewer.restore(snap); }
+      if (m !== 'muscles') boneMode = m;
+      $$('#subtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+      $$('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.top === (m === 'muscles' ? 'muscles' : 'bones'))));
+      $('#subtabs').hidden = m === 'muscles';
+      if (m in snaps) { viewer.setMark(null); viewer.restore(snaps[m]); }
       modes[m].enter();
       if (m !== 'browse') setSheet(true);
       viewer.resize();
-      store.set('mode', m);
     }
-    $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+    $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-top]'); if (b) setMode(b.dataset.top === 'muscles' ? 'muscles' : boneMode); });
+    $('#subtabs').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
     document.addEventListener('keydown', e => {
       if (e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === '1') setMode('browse'); else if (e.key === '2') setMode('cards'); else if (e.key === '3') setMode('quiz'); else if (e.key === '4') setMode('learn'); else if (e.key === '5') setMode('dance');
+      const m = { 0: 'muscles', 1: 'browse', 2: 'cards', 3: 'quiz', 4: 'learn', 5: 'dance' }[e.key]; if (m) setMode(m);
     });
-    modes.browse.enter();
+    modes.muscles.enter();
     $('#loading').classList.add('done');
     setTimeout(() => $('#loading').remove(), 400);
     window.__kostra = { viewer, setMode, modes };   // pro ladění v konzoli

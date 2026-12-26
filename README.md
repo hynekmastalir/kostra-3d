@@ -87,3 +87,18 @@ Vedle tanců jsou v záložce Tance další části:
 ## Záložka Učení
 
 Osnova látky o osové kostře, kostře končetin, pánvi a dolní končetině podle školních poznámek. U každého tématu se v modelu ukážou jen potřebné kosti (u párových kostí lze přepnout pravou, levou nebo obě strany), vedle je stručný text a odškrtnutí „Tohle už umím“ (ukládá se v prohlížeči). Obsah je v `src/learn.js`, kostrč v 3D modelu chybí.
+
+## Svaly, zátěž a páky
+
+Záložka **Svaly** (výchozí) ukazuje kostru se svaly a šlachami, záložka **Kosti** obsahuje prohlížeč, kartičky, test, učení a tance.
+Ve Svalech jde vypínat části těla (i s kostmi), strany a jednotlivé svaly, a zvolit cvik (dřep, bench press, mrtvý tah):
+šířka postoje a úchopu, fáze pohybu, zátěž svalů (zelená → červená) a páky na klouby podle zadaných měr. Model kostry se nehýbe,
+páky a zátěž jsou zjednodušený odhad.
+
+Přegenerování modelu svalů:
+
+```sh
+# parts_list_e.txt: assets/BodyParts3D_data/parts_list_e.txt z repozitáře Kevin-Mattheus-Moerman/BodyParts3D
+node tools/fetch-muscles.mjs parts_list_e.txt <složka_se_STL>
+node tools/build-muscles.mjs parts_list_e.txt <složka_se_STL> 0.022
+```
