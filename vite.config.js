@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',          // nová verze se načte sama při dalším spuštění
       includeAssets: ['icons/apple-touch-icon.png', 'icons/icon.svg'],
       manifest: {
-        name: 'Kostra 3D – učení kostí',
+        name: 'Kostra 3D – svaly a kosti',
         short_name: 'Kostra 3D',
-        description: 'Interaktivní 3D model lidské kostry s českými názvy kostí, kartičkami a testy.',
+        description: '3D svaly a kosti s českými názvy, cviky se zátěží a pákami, kartičky a testy. Funguje i offline.',
         lang: 'cs',
         start_url: base,
         scope: base,
@@ -32,7 +32,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // model kostry (8 MB) se uloží do cache, aby aplikace běžela i bez internetu
+        // modely kostry a svalů (8 + 6 MB) se uloží do cache, aby aplikace běžela i bez internetu
         globPatterns: ['**/*.{js,css,html,glb,png,svg,webmanifest}'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: `${base}index.html`,

@@ -253,3 +253,4 @@ input[type=range] { width: 100%; min-height: var(--tap); accent-color: var(--acc
 .mira input { width: 84px; flex: none; min-height: 36px; }
 .ex-weights input { width: 100%; min-height: var(--tap); }
 .small { font-size: .85rem; }
+.toast { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; width: max-content; max-width: 92vw; padding: 10px 16px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.3); }

@@ -31,7 +31,7 @@ if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.s
 }
 installBtn.onclick = async () => {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; installBtn.hidden = true; }
-  else alert('Na iPhonu: klepni na tlačítko Sdílet (čtverec se šipkou) a vyber „Přidat na plochu“.');
+  else alert('Na iPhonu (v Safari):\n1. Klepni na Sdílet (čtverec se šipkou).\n2. Vyber „Přidat na plochu“.\n3. Otevři aplikaci z nové ikony, dokud máš internet, a počkej na hlášku „Staženo“.\nPak funguje i bez internetu.');
 };
 
 // ---------- spodní panel (mobil) ----------
@@ -118,7 +118,16 @@ init();
 // Aktualizace aplikace: nová verze se stáhne na pozadí a stránka se sama obnoví, jakmile je připravená.
 // Kontrola probíhá při startu, po návratu do aplikace a každou hodinu.
 if ('serviceWorker' in navigator) {
-  const upd = registerSW({ immediate: true, onRegisteredSW(_url, reg) {
+  // jednou po stažení všech souborů dej vědět, že aplikace funguje i bez internetu
+  const offlineNote = () => {
+    navigator.storage?.persist?.().catch(() => {});               // ať telefon stažená data zbytečně nemaže
+    if (store.get('offlineNote', false)) return;
+    store.set('offlineNote', true);
+    const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status');
+    n.textContent = '✓ Staženo. Aplikace teď funguje i bez internetu.';
+    document.body.append(n); setTimeout(() => n.remove(), 6000);
+  };
+  const upd = registerSW({ immediate: true, onOfflineReady: offlineNote, onRegisteredSW(_url, reg) {
     if (!reg) return;
     setInterval(() => reg.update().catch(() => {}), 3600 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
