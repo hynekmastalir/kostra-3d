@@ -88,6 +88,7 @@ for (const s of sources) {
 let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
 for (const b of bones) for (let i = 0; i < b.pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], b.pos[i + k]); mx[k] = Math.max(mx[k], b.pos[i + k]); }
 const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
+fs.writeFileSync(new URL('./center.json', import.meta.url), JSON.stringify(c));   // střed kostry (cm): stejným posunem se zarovnají svaly
 console.log('rozměry (cm):', mx.map((v, k) => +(v - mn[k]).toFixed(1)), 'střed:', c.map(v => +v.toFixed(1)));
 
 // ---- barvy pro režim „rozlišený“: obarvení grafu sousedních kostí ----
