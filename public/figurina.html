@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tvoje figurína: bench, dřep, tah</title>
+<meta name="claude:search" content="Interaktivní figurína pro dřep, bench press a mrtvý tah. Nastavíš délky končetin, úchop a postoj a vidíš páky na klouby barevně od zelené po červenou.">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17222d;--mut:#5d6b78;--ac:#2456c9;--body:#9aa9b8;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a22;--card:#1b2631;--ink:#e8eef4;--mut:#9aabba;--ac:#78a4ff;--body:#60758a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121a22;--card:#1b2631;--ink:#e8eef4;--mut:#9aabba;--ac:#78a4ff;--body:#60758a;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:12px}
+h1{font-size:22px;margin:4px 0 10px}
+button{font:inherit;border:0;border-radius:8px;padding:10px;background:var(--card);color:var(--ink);flex:1}
+button[aria-pressed=true]{background:var(--ac);color:var(--bg);font-weight:700}
+.row{display:flex;gap:6px;margin:8px 0}
+canvas{width:100%;height:55vh;min-height:320px;background:var(--card);border-radius:10px;touch-action:none;cursor:grab;display:block}
+label{display:block;margin:10px 0}label span{float:right;font-weight:700}
+input{width:100%;accent-color:var(--ac)}input[type=number]{width:80px;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--mut);background:var(--card);color:var(--ink)}
+#lev div{display:flex;justify-content:space-between;padding:6px 10px;background:var(--card);border-left:10px solid;margin:4px 0;border-radius:4px}
+p,summary{color:var(--mut)}
+html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}*{box-sizing:border-box}
+.row{flex-wrap:wrap}.row button{flex:1 1 28%;min-width:0}input[type=range]{touch-action:pan-y;margin:6px 0;max-width:100%}
+label.num{display:flex;justify-content:space-between;align-items:center;gap:8px}label.num span{float:none;white-space:nowrap}
+
+#mfbox{margin-top:8px}#mfbox input{width:100%;font:inherit;padding:8px;border-radius:6px;border:1px solid var(--mut);background:var(--card);color:var(--ink);margin:8px 0}
+#mfbox h3{margin:14px 0 4px;font-size:16px}#mfbox h3 small{color:var(--mut);font-weight:400}
+.mf{background:var(--card);border-left:6px solid var(--ac);border-radius:4px;padding:6px 10px;margin:4px 0;color:var(--ink)}
+.mf i,.mf small{color:var(--mut)}
+</style></head><body><main>
+<h1>Tvoje figurína</h1>
+<div class="row" id="tabs"></div>
+<canvas id="c" aria-label="3D figurína, otáčej tažením"></canvas>
+<div class="row"><button id="cm">Barvy: zátěž</button><button id="so">Detail osy</button><button id="md">Ukázat páky</button><button data-v="1.5708,0.05">Z boku</button><button data-v="0,0.05">Zepředu</button><button data-v="3.1416,0.1">Zezadu</button><button data-v="0.8,0.3">Šikmo</button></div>
+<div class="row"><button id="play">▶ Udělat opakování</button><button id="count" disabled>Opakování: 0</button></div>
+<div id="ctl"></div>
+<div id="lev"></div>
+<p>Zatížení svalů v % je orientační odhad (role svalu × váha vůči maximu), ne měření. U pák: zelená = krátká páka, červená = dlouhá (30 cm a víc). Délka páky ukazuje, jak moc je kloub namáhaný, ne přímo sílu svalu. Je to zjednodušený model, ne náhrada trenéra.</p>
+<details><summary>Upravit délky kostí (cm, kloub–kloub)</summary><div id="dim"></div></details>
+<details id="mf"><summary>Funkce svalů: všechny svaly česky (105)</summary><div id="mfbox"><input id="mfq" type="search" placeholder="Hledat sval nebo pohyb (např. kolena, předklon, lopatka)…" aria-label="Hledat sval"><h3>Hlava <small>(5)</small></h3><div class="mf"><b>Sval čelní</b> <i>m. frontalis</i><br>Zdvihá obočí a vrásní čelo (údiv, překvapení). Je přední částí svalu týločelního.</div><div class="mf"><b>Kruhový sval oční</b> <i>m. orbicularis oculi</i><br>Obkružuje oční štěrbinu. Zavírá víčka (mrkání, přivírání očí) a stahuje kůži kolem oka.<br><small>Části: část očnicová, část víčková</small></div><div class="mf"><b>Kruhový sval ústní</b> <i>m. orbicularis oris</i><br>Obkružuje ústní štěrbinu. Zavírá a našpulí ústa; důležitý při mluvení, jídle a pití.</div><div class="mf"><b>Sval žvýkací</b> <i>m. masseter</i><br>Silný žvýkací sval na tváři, zvedá dolní čelist a zavírá ústa.<br><small>Části: část povrchová, část hluboká</small></div><div class="mf"><b>Sval spánkový</b> <i>m. temporalis</i><br>Vějířovitý sval na spánku. Zvedá dolní čelist a táhne ji dozadu.</div><h3>Krk <small>(2)</small></h3><div class="mf"><b>Kývač</b> <i>m. sternocleidomastoideus</i><br>Táhne se od hrudní a klíční kosti k lebce za uchem. Jednostranně otáčí hlavu na opačnou stranu a naklání ji k rameni, oboustranně předklání hlavu.</div><div class="mf"><b>Široký sval krční</b> <i>platysma</i><br>Tenký plochý sval těsně pod kůží krku. Táhne kůži krku a koutky úst dolů.</div><h3>Hrudník <small>(7)</small></h3><div class="mf"><b>Velký sval prsní</b> <i>m. pectoralis major</i><br>Vějířovitý sval na přední straně hrudníku. Předpažuje, přitahuje paži k tělu a otáčí ji dovnitř (kliky, tlak na lavici).<br><small>Části: část klíčková, část hrudní, část břišní</small></div><div class="mf"><b>Malý sval prsní</b> <i>m. pectoralis minor</i><br>Leží pod velkým svalem prsním. Táhne lopatku dopředu a dolů, při nádechu pomáhá zvedat žebra.</div><div class="mf"><b>Sval podklíčkový</b> <i>m. subclavius</i><br>Malý sval pod klíční kostí. Stabilizuje klíční kost ve skloubení s hrudní kostí a táhne ji dolů.</div><div class="mf"><b>Přední sval pilovitý</b> <i>m. serratus anterior</i><br>Pilovitě se upíná na horní žebra a vnitřní okraj lopatky. Táhne lopatku dopředu a drží ji u hrudníku (při kliku a předpažení).</div><div class="mf"><b>Zevní mezižeberní svaly</b> <i>mm. intercostales externi</i><br>Vyplňují mezery mezi žebry. Zvedají žebra při nádechu.</div><div class="mf"><b>Vnitřní mezižeberní svaly</b> <i>mm. intercostales interni</i><br>Leží pod zevními mezižeberními svaly. Snižují žebra při usilovném výdechu.</div><div class="mf"><b>Bránice</b> <i>diaphragma</i><br>Hlavní dýchací sval. Kupolovitě odděluje hrudník od dutiny břišní. Při nádechu se stáhne a oploští, tím zvětší hrudní dutinu.</div><h3>Břicho <small>(5)</small></h3><div class="mf"><b>Přímý sval břišní</b> <i>m. rectus abdominis</i><br>Plochý pruh po obou stranách bílé čáry, rozdělený šlašitými přepážkami (sixpack). Předklání trup a stahuje hrudník k pánvi.</div><div class="mf"><b>Zevní šikmý sval břišní</b> <i>m. obliquus externus abdominis</i><br>Nejpovrchnější boční břišní sval. Otáčí trup na opačnou stranu, naklání ho a stlačuje břicho.</div><div class="mf"><b>Vnitřní šikmý sval břišní</b> <i>m. obliquus internus abdominis</i><br>Leží pod zevním šikmým svalem, vlákna mají opačný směr. Otáčí trup na stejnou stranu a naklání ho.</div><div class="mf"><b>Příčný sval břišní</b> <i>m. transversus abdominis</i><br>Nejhlubší plochý břišní sval. Stahuje břicho jako korzet, zvyšuje nitrobřišní tlak a stabilizuje trup.</div><div class="mf"><b>Čtyřhranný sval bederní</b> <i>m. quadratus lumborum</i><br>Sval zadní stěny břišní mezi dvanáctým žebrem, bederní páteří a pánví. Naklání trup do strany a drží dolní žebro.</div><h3>Záda <small>(13)</small></h3><div class="mf"><b>Sval trapézový</b> <i>m. trapezius</i><br>Plochý sval ve tvaru lichoběžníku od týla po dolní hrudní páteř. Zvedá lopatky (horní část), přitahuje je k páteři (střední) a stahuje dolů (dolní).<br><small>Části: část sestupná, část příčná, část vzestupná</small></div><div class="mf"><b>Široký sval zádový</b> <i>m. latissimus dorsi</i><br>Největší plochý sval zad. Přitahuje paži k tělu, zapažuje ji a otáčí dovnitř (šplh, plavání, veslování).</div><div class="mf"><b>Velký sval rombický</b> <i>m. rhomboideus major</i><br>Leží pod trapézovým svalem. Přitahuje lopatku k páteři a zvedá ji.</div><div class="mf"><b>Malý sval rombický</b> <i>m. rhomboideus minor</i><br>Menší sval nad velkým rombickým. Přitahuje lopatku k páteři.</div><div class="mf"><b>Zdvihač lopatky</b> <i>m. levator scapulae</i><br>Táhne se od krčních obratlů k hornímu úhlu lopatky. Zvedá lopatku a naklání krk.</div><div class="mf"><b>Zadní horní sval pilovitý</b> <i>m. serratus posterior superior</i><br>Tenký sval pod rombickými svaly. Zvedá horní žebra a pomáhá při nádechu.</div><div class="mf"><b>Zadní dolní sval pilovitý</b> <i>m. serratus posterior inferior</i><br>Tenký sval v dolní části zad. Táhne dolní žebra dolů a dozadu.</div><div class="mf"><b>Sval kyčelně-žeberní (vzpřimovač páteře)</b> <i>m. iliocostalis</i><br>Vnější sloupec vzpřimovače páteře. Vzpřimuje a zakláněje páteř, nakláněje ji do strany.<br><small>Části: bederní část, hrudní část, krční část</small></div><div class="mf"><b>Nejdelší sval (vzpřimovač páteře)</b> <i>m. longissimus</i><br>Prostřední sloupec vzpřimovače páteře, nejdelší část. Vzpřimuje a zakláněje páteř a hlavu.<br><small>Části: hrudní část, krční část, část hlavová</small></div><div class="mf"><b>Trnový sval (vzpřimovač páteře)</b> <i>m. spinalis</i><br>Vnitřní sloupec vzpřimovače páteře podél trnových výběžků. Vzpřimuje páteř.<br><small>Části: hrudní část, krční část</small></div><div class="mf"><b>Sval mnohodílný</b> <i>m. multifidus</i><br>Hluboké krátké svaly podél trnových výběžků. Stabilizují a jemně otáčejí páteř.</div><div class="mf"><b>Sval polotrnový</b> <i>m. semispinalis</i><br>Hluboký sval páteře a šíje. Vzpřimuje a otáčí hrudní a krční páteř, zakláněje hlavu.<br><small>Části: hrudní část, krční část, část hlavová</small></div><div class="mf"><b>Sval řemenový</b> <i>m. splenius</i><br>Sval šíje pod trapézovým svalem. Zakláněje a otáčí hlavu a krk.<br><small>Části: část hlavová, část krční</small></div><h3>Ramena a paže <small>(11)</small></h3><div class="mf"><b>Sval deltový</b> <i>m. deltoideus</i><br>Obkružuje rameno jako čepice. Zvedá paži do upažení; přední část předpažuje, zadní zapažuje.<br><small>Části: část klíčková, část akromiální, část hřebenová</small></div><div class="mf"><b>Sval nadhřebenový</b> <i>m. supraspinatus</i><br>Leží nad hřebenem lopatky. Zahajuje upažení a drží hlavici pažní kosti v jamce (rotátorová manžeta).</div><div class="mf"><b>Sval podhřebenový</b> <i>m. infraspinatus</i><br>Zaplňuje jámu pod hřebenem lopatky. Otáčí paži zevně a stabilizuje rameno.</div><div class="mf"><b>Malý sval oblý</b> <i>m. teres minor</i><br>Malý sval podél dolního okraje lopatky. Otáčí paži zevně a stabilizuje rameno.</div><div class="mf"><b>Velký sval oblý</b> <i>m. teres major</i><br>Táhne se od dolního úhlu lopatky k pažní kosti. Přitahuje paži, zapažuje ji a otáčí dovnitř.</div><div class="mf"><b>Sval podlopatkový</b> <i>m. subscapularis</i><br>Vyplňuje přední stranu lopatky. Otáčí paži dovnitř a stabilizuje rameno.</div><div class="mf"><b>Dvojhlavý sval pažní</b> <i>m. biceps brachii</i><br>Sval přední strany paže se dvěma hlavami. Ohýbá loket, otáčí předloktí dlaní vzhůru (supinace) a pomáhá předpažit.<br><small>Části: hlava dlouhá, hlava krátká</small></div><div class="mf"><b>Trojhlavý sval pažní</b> <i>m. triceps brachii</i><br>Sval zadní strany paže se třemi hlavami. Natahuje loket (kliky); dlouhá hlava také zapažuje.<br><small>Části: hlava dlouhá, hlava zevní, hlava vnitřní</small></div><div class="mf"><b>Hluboký sval pažní</b> <i>m. brachialis</i><br>Leží pod dvojhlavým svalem. Hlavní ohýbač lokte.</div><div class="mf"><b>Sval hákový pažní (vnitřní sval pažní)</b> <i>m. coracobrachialis</i><br>Od hákového výběžku lopatky k pažní kosti. Předpažuje a přitahuje paži.</div><div class="mf"><b>Sval loketní</b> <i>m. anconeus</i><br>Malý trojúhelníkový sval za loktem. Pomáhá natahovat loket a stabilizuje ho.</div><h3>Předloktí <small>(19)</small></h3><div class="mf"><b>Sval vřetenní</b> <i>m. brachioradialis</i><br>Největší sval na vřetenní straně předloktí. Ohýbá loket, nejsilněji při neutrálním postavení předloktí (držení kladiva).</div><div class="mf"><b>Oblý pronátor</b> <i>m. pronator teres</i><br>Šikmo přes předloktí. Otáčí předloktí dlaní dolů (pronace) a pomáhá ohýbat loket.<br><small>Části: hlava pažní</small></div><div class="mf"><b>Čtyřhranný pronátor</b> <i>m. pronator quadratus</i><br>Krátký plochý sval nad zápěstím. Otáčí předloktí dlaní dolů.</div><div class="mf"><b>Vřetenní ohybač zápěstí</b> <i>m. flexor carpi radialis</i><br>Ohýbá zápěstí a naklání ho k palcové straně.</div><div class="mf"><b>Dlouhý sval dlaňový</b> <i>m. palmaris longus</i><br>Štíhlý sval s dlouhou šlachou, napíná dlaňovou povázku a ohýbá zápěstí. U části lidí chybí.</div><div class="mf"><b>Loketní ohybač zápěstí</b> <i>m. flexor carpi ulnaris</i><br>Ohýbá zápěstí a naklání ho k malíkové straně.<br><small>Části: hlava pažní</small></div><div class="mf"><b>Povrchový ohybač prstů</b> <i>m. flexor digitorum superficialis</i><br>Ohýbá prostřední články prstů II až V a zápěstí.<br><small>Části: hlava pažně-loketní, hlava vřetenní</small></div><div class="mf"><b>Hluboký ohybač prstů</b> <i>m. flexor digitorum profundus</i><br>Ohýbá koncové články prstů II až V (síla stisku).</div><div class="mf"><b>Dlouhý ohybač palce</b> <i>m. flexor pollicis longus</i><br>Ohýbá koncový článek palce.</div><div class="mf"><b>Dlouhý vřetenní natahovač zápěstí</b> <i>m. extensor carpi radialis longus</i><br>Natahuje zápěstí a naklání ho k palcové straně.</div><div class="mf"><b>Krátký vřetenní natahovač zápěstí</b> <i>m. extensor carpi radialis brevis</i><br>Natahuje zápěstí, stabilizuje ho při stisku.</div><div class="mf"><b>Společný natahovač prstů</b> <i>m. extensor digitorum</i><br>Natahuje prsty II až V a zápěstí.</div><div class="mf"><b>Natahovač malíku</b> <i>m. extensor digiti minimi</i><br>Natahuje malík.</div><div class="mf"><b>Loketní natahovač zápěstí</b> <i>m. extensor carpi ulnaris</i><br>Natahuje zápěstí a naklání ho k malíkové straně.</div><div class="mf"><b>Sval supinátor</b> <i>m. supinator</i><br>Obepíná horní část vřetenní kosti. Otáčí předloktí dlaní vzhůru (supinace).</div><div class="mf"><b>Dlouhý odtahovač palce</b> <i>m. abductor pollicis longus</i><br>Odtahuje palec od ruky a pomáhá při jeho natažení.</div><div class="mf"><b>Krátký natahovač palce</b> <i>m. extensor pollicis brevis</i><br>Natahuje první článek palce.</div><div class="mf"><b>Dlouhý natahovač palce</b> <i>m. extensor pollicis longus</i><br>Natahuje koncový článek palce.</div><div class="mf"><b>Natahovač ukazováku</b> <i>m. extensor indicis</i><br>Natahuje ukazovák a umožňuje jeho samostatný pohyb.</div><h3>Hýždě a kyčel <small>(12)</small></h3><div class="mf"><b>Velký sval hýžďový</b> <i>m. gluteus maximus</i><br>Největší a nejsilnější sval těla, tvoří tvar hýždí. Natahuje kyčel (vstávání, chůze do schodů, běh) a otáčí stehno zevně.</div><div class="mf"><b>Střední sval hýžďový</b> <i>m. gluteus medius</i><br>Leží pod velkým hýžďovým na boku pánve. Upažuje stehno a při chůzi drží pánev rovně.</div><div class="mf"><b>Malý sval hýžďový</b> <i>m. gluteus minimus</i><br>Nejhlubší hýžďový sval. Upažuje stehno a otáčí ho dovnitř.</div><div class="mf"><b>Hruškovitý sval</b> <i>m. piriformis</i><br>Od křížové kosti ke kyčelnímu kloubu. Otáčí stehno zevně. Pod ním prochází sedací nerv.</div><div class="mf"><b>Vnitřní sval zapěrný</b> <i>m. obturator internus</i><br>Vychází z vnitřní strany otvoru zapěrného. Otáčí stehno zevně.</div><div class="mf"><b>Zevní sval zapěrný</b> <i>m. obturator externus</i><br>Vychází z vnější strany otvoru zapěrného. Otáčí stehno zevně.</div><div class="mf"><b>Horní sval dvojčatý</b> <i>m. gemellus superior</i><br>Malý sval nad šlachou vnitřního zapěrného svalu. Otáčí stehno zevně.</div><div class="mf"><b>Dolní sval dvojčatý</b> <i>m. gemellus inferior</i><br>Malý sval pod šlachou vnitřního zapěrného svalu. Otáčí stehno zevně.</div><div class="mf"><b>Čtyřhranný sval stehenní</b> <i>m. quadratus femoris</i><br>Plochý sval pod hýžďovými svaly. Otáčí stehno zevně.</div><div class="mf"><b>Napínač stehenní povázky</b> <i>m. tensor fasciae latae</i><br>Na boku kyčle, napíná širokou stehenní povázku (kyčelně-holenní pruh). Ohýbá a upažuje stehno.</div><div class="mf"><b>Sval kyčelní</b> <i>m. iliacus</i><br>Vyplňuje vnitřní jámu kyčelní kosti. Spolu s velkým svalem bederním tvoří ohybač kyčle (m. iliopsoas).</div><div class="mf"><b>Velký sval bederní</b> <i>m. psoas major</i><br>Od bederních obratlů ke stehenní kosti. Hlavní ohybač kyčle (zvedání nohy, předklon).</div><h3>Stehno <small>(13)</small></h3><div class="mf"><b>Přímý sval stehenní (čtyřhlavý sval)</b> <i>m. rectus femoris</i><br>Část čtyřhlavého svalu stehenního (quadriceps). Jako jediný přechází i kyčelní kloub: natahuje koleno a ohýbá kyčel.</div><div class="mf"><b>Zevní sval stehenní (čtyřhlavý sval)</b> <i>m. vastus lateralis</i><br>Největší část čtyřhlavého svalu na zevní straně stehna. Natahuje koleno.</div><div class="mf"><b>Vnitřní sval stehenní (čtyřhlavý sval)</b> <i>m. vastus medialis</i><br>Část čtyřhlavého svalu na vnitřní straně stehna. Natahuje koleno a vede čéšku.</div><div class="mf"><b>Střední sval stehenní (čtyřhlavý sval)</b> <i>m. vastus intermedius</i><br>Část čtyřhlavého svalu pod přímým svalem stehenním. Natahuje koleno.</div><div class="mf"><b>Sval krejčovský</b> <i>m. sartorius</i><br>Nejdelší sval těla, šikmo přes přední stranu stehna. Ohýbá kyčel a koleno a otáčí stehno zevně (poloha „do tureckého sedu“).</div><div class="mf"><b>Dlouhý přitahovač</b> <i>m. adductor longus</i><br>Přitahuje stehno k tělu a pomáhá ho ohýbat. Patří k přitahovačům na vnitřní straně stehna.</div><div class="mf"><b>Krátký přitahovač</b> <i>m. adductor brevis</i><br>Leží pod dlouhým přitahovačem. Přitahuje stehno k tělu.</div><div class="mf"><b>Velký přitahovač</b> <i>m. adductor magnus</i><br>Největší a nejmohutnější přitahovač. Přitahuje stehno a zadní část natahuje kyčel.</div><div class="mf"><b>Štíhlý sval stehenní</b> <i>m. gracilis</i><br>Dlouhý úzký sval na vnitřní straně stehna. Přitahuje stehno a ohýbá koleno (chránič pannenství).</div><div class="mf"><b>Sval hřebenový</b> <i>m. pectineus</i><br>Plochý sval vpředu při tříslech. Přitahuje a ohýbá stehno.</div><div class="mf"><b>Dvojhlavý sval stehenní</b> <i>m. biceps femoris</i><br>Zadní zevní sval stehna se dvěma hlavami. Ohýbá koleno, natahuje kyčel a otáčí bérec zevně (flexory kolena, „hamstringy“).<br><small>Části: hlava dlouhá, hlava krátká</small></div><div class="mf"><b>Pološlašitý sval</b> <i>m. semitendinosus</i><br>Zadní vnitřní sval stehna s dlouhou šlachou. Ohýbá koleno, natahuje kyčel a otáčí bérec dovnitř.</div><div class="mf"><b>Poloblanitý sval</b> <i>m. semimembranosus</i><br>Zadní vnitřní sval stehna, leží pod pološlašitým. Ohýbá koleno a natahuje kyčel.</div><h3>Lýtko a bérec <small>(13)</small></h3><div class="mf"><b>Trojhlavý sval lýtkový: sval lýtkový</b> <i>m. gastrocnemius</i><br>Povrchová dvouhlavá část lýtka. Ohýbá chodidlo plantárně (stoj na špičkách, odraz) a pomáhá ohýbat koleno. Spolu s kambalovým svalem tvoří trojhlavý sval lýtkový.<br><small>Části: hlava vnitřní, hlava zevní</small></div><div class="mf"><b>Trojhlavý sval lýtkový: sval kambalový</b> <i>m. soleus</i><br>Plochý sval pod lýtkovým. Společná Achillova šlacha s lýtkovým svalem. Zvedá patu a drží tělo ve stoji.</div><div class="mf"><b>Štíhlý sval lýtkový</b> <i>m. plantaris</i><br>Malý sval s dlouhou tenkou šlachou. Slabě pomáhá ohýbat koleno a chodidlo.</div><div class="mf"><b>Sval podkolenní</b> <i>m. popliteus</i><br>Malý sval v zadní části kolena. Odemyká koleno ze zamčené extenze a otáčí bérec dovnitř.</div><div class="mf"><b>Přední sval holenní</b> <i>m. tibialis anterior</i><br>Leží podél přední hrany holenní kosti. Zvedá špičku (dorzální flexe) a zdvihá vnitřní okraj chodidla.</div><div class="mf"><b>Zadní sval holenní</b> <i>m. tibialis posterior</i><br>Hluboký sval zadní strany bérce. Zdvihá vnitřní okraj chodidla a podpírá nožní klenbu.</div><div class="mf"><b>Dlouhý sval lýtkový</b> <i>m. fibularis (peroneus) longus</i><br>Na zevní straně bérce. Zdvihá zevní okraj chodidla (pronace) a podpírá příčnou klenbu.</div><div class="mf"><b>Krátký sval lýtkový</b> <i>m. fibularis (peroneus) brevis</i><br>Pod dlouhým svalem lýtkovým. Zdvihá zevní okraj chodidla.</div><div class="mf"><b>Třetí sval lýtkový</b> <i>m. fibularis (peroneus) tertius</i><br>Malý sval, odštěpek dlouhého natahovače prstů. Zvedá zevní okraj chodidla a pomáhá s dorzální flexí.</div><div class="mf"><b>Dlouhý natahovač prstů</b> <i>m. extensor digitorum longus</i><br>Natahuje prsty nohy II až V a zvedá špičku.</div><div class="mf"><b>Dlouhý natahovač palce nohy</b> <i>m. extensor hallucis longus</i><br>Natahuje palec nohy a zvedá špičku.</div><div class="mf"><b>Dlouhý ohybač prstů</b> <i>m. flexor digitorum longus</i><br>Ohýbá prsty nohy II až V.</div><div class="mf"><b>Dlouhý ohybač palce nohy</b> <i>m. flexor hallucis longus</i><br>Ohýbá palec nohy, důležitý při odrazu.</div><h3>Šlachy a vazy <small>(5)</small></h3><div class="mf"><b>Achillova šlacha</b> <i>tendo calcaneus</i><br>Nejsilnější šlacha těla. Spojuje lýtkový a kambalový sval s patní kostí.</div><div class="mf"><b>Tříslový vaz</b> <i>lig. inguinale</i><br>Vazivový pruh od kyčelního hřebene k stydké kosti. Je spodním okrajem aponeurózy zevního šikmého svalu břišního.</div><div class="mf"><b>Bílá čára</b> <i>linea alba</i><br>Svislý vazivový pruh uprostřed břicha, kde se potkávají aponeurózy břišních svalů. Probíhá od hrudní kosti k stydké kosti.</div><div class="mf"><b>Kyčelně-holenní pruh</b> <i>tractus iliotibialis</i><br>Silný vazivový pruh po vnější straně stehna od kyčelní kosti k holeni. Stabilizuje koleno a kyčel.</div><div class="mf"><b>Příčný vaz zápěstí</b> <i>retinaculum flexorum</i><br>Vazivový pruh přes dlaňovou stranu zápěstí, pod kterým procházejí šlachy ohybačů prstů a střední nerv (karpální tunel).</div><p>Popisy jsou zjednodušené, pro orientaci. Stejný seznam svalů je i v 3D aplikaci Kostra 3D.</p></div></details>
+<script>
+document.getElementById('mfq').oninput=e=>{const q=e.target.value.trim().toLowerCase(),box=document.getElementById('mfbox');
+ box.querySelectorAll('.mf').forEach(d=>d.style.display=!q||d.textContent.toLowerCase().includes(q)?'':'none');
+ box.querySelectorAll('h3').forEach(t=>{let n=t.nextElementSibling,any=false;while(n&&n.classList.contains('mf')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}t.style.display=any?'':'none'})};
+</script></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D={s:[46,'Bérec (kotník–koleno)',35,60],t:[47,'Stehno (koleno–kyčel)',35,60],T:[55,'Trup (kyčel–rameno)',40,70],u:[31,'Paže (rameno–loket)',24,42],f:[25,'Předloktí',20,36],h:[18,'Ruka',14,24],W:[40,'Šířka ramenních kloubů',30,55]};
+const L={sq:{name:'Dřep',c:{st:[40,'Šířka postoje',20,90],dp:[100,'Hloubka (sklon stehna °)',60,120],bar:[0,'Osa níž na zádech (cm)',0,10]}},
+bp:{name:'Bench',c:{g:[65,'Šířka úchopu',35,81],fl:[55,'Lokty od těla (°)',20,90]}},
+dl:{name:'Mrtvý tah',c:{st:[25,'Šířka postoje',15,100],g:[48,'Šířka úchopu',30,81]}}};
+let ex='sq',ph=1,reps=0,anim=0;
+const $=i=>document.getElementById(i),v=k=>D[k][0],o=k=>L[ex].c[k][0],R=Math.PI/180;
+const col=m=>`hsl(${Math.round(120*(1-Math.min(m/30,1)))},75%,45%)`,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const cv=$('c'),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,1,2000),G=new THREE.Group();
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(80,200,120);scene.add(G,sun,new THREE.HemisphereLight(0xffffff,0x445566,.7));
+const floor=new THREE.GridHelper(240,12,0x8899aa,0x8899aa);floor.position.y=-8;floor.material.transparent=true;floor.material.opacity=.35;scene.add(floor);
+const CY=new THREE.CylinderGeometry(1,1,1,20,1,true),SP=new THREE.SphereGeometry(1,20,14),BX=new THREE.BoxGeometry(1,1,1),mats={};
+function mat(c,o=1,top){return mats[c+o+top]||=new THREE.MeshLambertMaterial({color:c,transparent:o<1||!!top,opacity:o,depthWrite:o==1&&!top,depthTest:!top})}
+const V=a=>new THREE.Vector3(...a),Y=new THREE.Vector3(0,1,0);
+function add(g,m,pos,sc,top){const x=new THREE.Mesh(g,m);x.position.copy(pos);x.scale.set(...sc);if(top)x.renderOrder=top;G.add(x);return x}
+const ball=(a,r,c,o,top)=>add(SP,mat(c,o,top),V(a),[r,r,r],top);
+function tube(a,b,r,c,o,top,rz=r){const d=V(b).sub(V(a));add(CY,mat(c,o,top),V(a).add(V(b)).multiplyScalar(.5),[r,d.length(),rz],top).quaternion.setFromUnitVectors(Y,d.normalize())}
+const SKIN='#8fa3b8',IRON='#56616d';
+const body=(a,b,r,rz)=>{if(!levers){const c='#8e4f48';tube(a,b,r*.74,c,1,0,(rz||r)*.74);if(!rz){ball(a,r*.72,c);ball(b,r*.72,c)}return}tube(a,b,r,SKIN,levers?.38:.13,0,rz);if(!rz){ball(a,r,SKIN,levers?.3:.1);ball(b,r,SKIN,levers?.3:.1)}};
+const bone=(a,b,m)=>{if(!levers)return;tube(a,b,1.3,col(m),1,2);ball(b,2.6,col(m),1,3)};
+const lever=(a,b,m)=>{if(!levers)return;tube(a,b,.8,col(m),1,4);ball(b,1.4,col(m),1,4)};
+// Osa podle IPF Technical Rules 2024 (cm)
+let solo=false;const MX={sq:180,bp:120,dl:200},ROLE=[0,.4,.7,1];
+let anat=true;const AN={ab:'#d8486a',ob:'#4d9bd0',sa:'#e8b53a',pe:'#d9415f',de:'#e88262',bi:'#cf4563',br:'#4d8fc4',tc:'#c9566a',fo:'#d25270',qu:'#cf4a5c',rf:'#eca04c',st:'#3fa463',gm:'#3fa463',ad:'#c8506e',ip:'#4a86c0',ha:'#c25a52',ca:'#c65362',ti:'#d85d77',ex:'#e39a3c',pl:'#3ea5bd',gl:'#c8606a',er:'#b9505c',la:'#c4485a',tr:'#b85a72',rc:'#7a9fc0',nk:'#6f95c4'};
+const load=k=>ROLE[act[k]||0]*cl(KG.w[0]/MX[ex],0,1.1);
+const heat=i=>i<.05?'#a85a50':`hsl(${Math.round(55*(1-cl((i-.15)/.75,0,1)))},85%,${Math.round(52-10*cl(i,0,1))}%)`;
+const KG={w:[150,'Váha na čince (kg, osa a objímky 25 kg)',25,300]};
+function canvasTex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
+const kn0=canvasTex(64,64,x=>{x.fillStyle='#c4cad0';x.fillRect(0,0,64,64);x.strokeStyle='#3d454d';x.lineWidth=5;for(let i=-64;i<=128;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+64,64);x.moveTo(i,64);x.lineTo(i+64,0);x.stroke()}});
+const STEEL=new THREE.MeshPhongMaterial({color:'#aeb6bd',shininess:90}),CYL=new THREE.CylinderGeometry(1,1,1,28,1,false),parts={};
+function rod(x0,x1,r,m,y,z){const o=add(CYL,m,V([(x0+x1)/2,y,z]),[r,Math.abs(x1-x0),r]);o.rotation.z=Math.PI/2}
+function knurl(x0,x1,y,z){const L=x1-x0;parts['k'+L]||=(()=>{const t=kn0.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,L*1.3);return new THREE.MeshPhongMaterial({map:t,shininess:40})})();rod(x0,x1,1.47,parts['k'+L],y,z)}
+const DISC=[[25,'#c62d2a',22.5,2.7],[20,'#1f4f9c',22.5,2.2],[15,'#e3b81e',22.5,1.8],[10,'#2f8a46',16,1.9],[5,'#e8e8e8',11.4,1.6],[2.5,'#33383e',9.5,1.2],[1.25,'#9aa1a8',8,1]];
+function disc([kg,c,r,t],x,y,z){
+ const P=parts[kg]||={side:new THREE.MeshPhongMaterial({color:c}),face:new THREE.MeshPhongMaterial({shininess:20,map:canvasTex(256,256,g=>{
+  const ink=kg==5?'#222':'#fff';g.fillStyle=c;g.fillRect(0,0,256,256);g.strokeStyle='#0004';g.lineWidth=7;for(const q of[120,44,22]){g.beginPath();g.arc(128,128,q,0,7);g.stroke()}
+  g.fillStyle='#ccd';g.beginPath();g.arc(128,128,17,0,7);g.fill();g.fillStyle=ink;g.textAlign='center';
+  g.font='bold 40px sans-serif';for(const X of[47,209]){g.fillText(kg,X,128);g.font='bold 22px sans-serif';g.fillText('KG',X,152);g.font='bold 40px sans-serif'}
+  g.font='bold 24px sans-serif';g.fillText('COMPETITION',128,55);g.fillText('CALIBRATED',128,218)})}),geo:new THREE.CircleGeometry(1,48)};
+ const o=add(CY,P.side,V([x,y,z]),[r,t,r]);o.rotation.z=Math.PI/2;
+ for(const q of[-1,1])add(P.geo,P.face,V([x+q*t/2,y,z]),[r,r,1]).rotation.y=q*Math.PI/2;
+}
+function barbell(y,z){
+ rod(-66,66,1.42,STEEL,y,z);
+ knurl(-6,6,y,z);
+ for(const q of[-1,1]){
+  for(const[a,b]of[[22,40.25],[40.75,66]])knurl(q<0?-b:a,q<0?-a:b,y,z);
+  rod(q*40.25,q*40.75,1.43,STEEL,y,z);
+  rod(q*66,q*69,3.9,STEEL,y,z);rod(q*69,q*110,2.5,STEEL,y,z);
+  let rest=(KG.w[0]-25)/2,x=69;
+  for(const d of DISC)while(rest>=d[0]&&x+d[3]<103){disc(d,q*(x+d[3]/2),y,z);x+=d[3]+.15;rest-=d[0]}
+  rod(q*x,q*(x+5),4,STEEL,y,z);rod(q*(x+1.5),q*(x+3),4.6,mat('#c62d2a'),y,z);
+ }
+}
+
+let levers=false,act={};
+const NM={sa:'Pilovitý sval',rc:'Rotátorová manžeta',gm:'Střední hýždě',qu:'Kvadriceps (přední stehno)',gl:'Hýždě',ha:'Hamstringy (zadní stehno)',ad:'Přitahovače (vnitřní stehno)',ca:'Lýtka',er:'Vzpřimovače páteře',la:'Široký sval zádový',tr:'Trapézy',ab:'Břicho',pe:'Prsní svaly',de:'Přední ramena',tc:'Triceps',bi:'Biceps',fo:'Předloktí a úchop'};
+const LV=[['#b9868c',''],['#e8c832','Pomáhá a stabilizuje'],['#f28c1b','Zapojuje se hodně'],['#e0362c','Hlavní sval']];
+function activation(){
+ if(ex=='sq'){const low=o('bar')>4;return{rc:1,gm:2,qu:3,gl:3,ad:o('st')>55?3:2,er:low?3:2,ha:low?2:1,ca:1,ab:1,tr:1,la:1}}
+ if(ex=='dl'){const su=o('st')>50;return{rc:1,gm:1,gl:3,ha:su?2:3,er:su?2:3,qu:su?3:2,ad:su?3:1,la:2,tr:2,fo:2,ab:1,ca:1}}
+ const g=o('g');return{sa:1,rc:1,pe:g<50?2:3,tc:g>68?2:3,de:2,la:1,fo:1,bi:1,tr:1,gl:1,qu:1}
+}
+const tc0=document.createElement('canvas');tc0.width=128;tc0.height=8;
+{const x=tc0.getContext('2d');for(let i=0;i<128;i++){const g=[255,205,240,180][i%4];x.fillStyle=`rgb(${g},${g},${g})`;x.fillRect(i,0,1,8)}}
+const fib=new THREE.CanvasTexture(tc0),TEN=new THREE.Color('#eee6d6');
+const mm=[1,.2].map(o=>new THREE.MeshLambertMaterial({vertexColors:true,map:fib,side:2,transparent:o<1,opacity:o,depthWrite:o==1}));
+// sval od začátku (a) přes bříško (m) k úponu (b)
+function sp(key,a,m,b,w,th,hint){
+ const C=new THREE.QuadraticBezierCurve3(a,m.clone().multiplyScalar(2).addScaledVector(a,-.5).addScaledVector(b,-.5),b);
+ const col0=new THREE.Color(anat?AN[key]||'#c25560':heat(load(key==='rf'?'qu':key==='ob'?'ab':key))),pos=[],cs=[],uv=[],ix=[],N=18,K=14,h=V(hint);
+ for(let i=0;i<=N;i++){const t=i/N,c=C.getPoint(t),d=C.getTangent(t),n=h.clone().addScaledVector(d,-h.dot(d)).normalize(),x=d.clone().cross(n);
+  const k=Math.pow(Math.sin(Math.PI*t),.8),cl0=TEN.clone().lerp(col0,cl((k-.25)*2.2,0,1));
+  for(let j=0;j<=K;j++){const u=j/K*2*Math.PI,q=c.clone().addScaledVector(x,Math.cos(u)*(.5+w*k)).addScaledVector(n,Math.sin(u)*(.4+th*k));
+   pos.push(q.x,q.y,q.z);const sd=.55+.45*Math.abs(Math.sin(u));cs.push(cl0.r*sd,cl0.g*sd,cl0.b*sd);uv.push(j/K,t);
+   if(i<N&&j<K){const e=i*(K+1)+j;ix.push(e,e+K+1,e+1,e+1,e+K+1,e+K+2)}}}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,mm[levers?1:0]);o.userData.d=1;G.add(o);
+}
+function frame(a,b,hint,q){const A=V(a),d=V(b).sub(A),y=d.clone().normalize(),n=V(hint).addScaledVector(y,-V(hint).dot(y)).normalize();
+ return(t,x,f)=>{const r=A.clone().addScaledVector(d,t).addScaledVector(n,f);r.x+=q*x;return r}}
+const fr=(a,b)=>[0,a[2]-b[2],b[1]-a[1]];
+function full(q,h,sh,tf,S,E,W,an,kn,hp,fs,ft,fa){
+ const T=frame(h,sh,tf,q),H=frame(kn,hp,ft,q),L=frame(an,kn,fs,q),U=frame(S,E,fa,q),F=frame(E,W,fa,q);
+ const back=tf.map(v=>-v);
+ // břicho, bok, pilovitý sval
+ for(let i=0;i<4;i++)sp('ab',T(.08+i*.135,3.8,10.5),T(.145+i*.135,4,12),T(.215+i*.135,3.8,11),3.4,1.6,tf);
+ for(let i=0;i<3;i++){sp('ob',T(.52-i*.06,14,3),T(.3-i*.06,12,8),T(.1,5+i*3,9),2.6,1.2,tf);
+  sp('sa',T(.72-i*.08,9,9),T(.68-i*.08,14,5),T(.66-i*.06,15,-3),1.8,1,tf)}
+ // prsní, široký zádový, trapéz
+ for(const s0 of[.93,.82,.7])sp('pe',T(s0,1.5,10),T(s0-.02,10,12),U(.22,-1,2.5),4.2,1.8,tf);
+ for(const[s0,m]of[[.12,.38],[.3,.52],[.46,.64]])sp('la',T(s0,2,-10),T(m,11,-10),U(.2,-2,-2),4.5,1.4,back);
+ sp('tr',T(1.2,2,-4),T(1.05,6,-7),T(.98,17,-2),3.5,1.6,back);
+ sp('tr',T(.93,1,-10),T(.95,8,-11),T(.96,18,-3),4.5,1.6,back);
+ sp('tr',T(.55,1,-11),T(.75,5,-12),T(.93,13,-6),4,1.4,back);
+ sp('er',T(0,3,-9),T(.35,4,-11),T(.85,3,-9),3.2,2.4,back);
+ sp('nk',T(1.3,5,0),T(1.13,4,5),T(.98,2,7),1.8,1.4,tf);
+ // hýždě
+ for(const[s0,t]of[[.17,.82],[.1,.72],[.03,.62]])sp('gl',T(s0,3,-9),T(-.02,9,-12),H(t,5,-6),5,3.2,back);
+ sp('gl',T(.22,13,-3),T(.1,16,-2),H(.93,8,0),4.5,2.4,tf);
+ // stehno
+ sp('rf',H(1.03,4,6),H(.55,1,10),H(.02,0,6),3.6,2.8,ft);
+ sp('qu',H(.9,7,1),H(.48,8.5,4),H(.03,2.5,5),3.8,3,ft);
+ sp('qu',H(.6,-1,5),H(.24,-4.5,6),H(.03,-1.5,5),3.4,2.8,ft);
+ sp('st',H(1.06,7,6),H(.55,-4,10),H(-.06,-5,0),1.4,.8,ft);
+ sp('ad',H(.95,-3,3),H(.68,-6,2),H(.45,-2,0),3.8,2.8,ft);
+ sp('ad',H(.92,-6,-1),H(.5,-8,-1),H(-.04,-5,-1),2.4,2,ft);
+ sp('ha',H(.94,1,-6),H(.5,5,-8),H(-.07,5,-3),3.4,2.6,ft);
+ sp('ha',H(.94,-1,-6),H(.52,-3,-8.5),H(-.07,-4,-3),3.2,2.4,ft);
+ // bérec
+ for(const x of[2.6,-2.6])sp('ca',L(1.08,x,-3),L(.74,x*1.2,-6),L(.03,0,-4.5),3.2,2.6,fs);
+ sp('ca',L(.85,0,-2),L(.45,0,-4.5),L(.05,0,-3.5),4.6,1.8,fs);
+ sp('ti',L(.96,2,3),L(.68,2.5,5),L(.04,-1,4),2,1.6,fs);
+ // paže
+ sp('de',T(.96,9,6),U(.12,2,6),U(.45,2,1),3.6,2,fa);
+ sp('de',T(1.02,19,0),U(.12,7,0),U(.46,2,0),3.8,2.4,fa);
+ sp('de',T(.95,13,-7),U(.12,1,-6),U(.44,1,-1),3.6,2,fa);
+ sp('bi',U(.02,0,3),U(.6,0,5),F(.14,0,2),3.3,2.8,fa);
+ sp('tc',U(.05,-2,-3),U(.5,-2,-5.5),U(1.04,0,-3),3.2,2.8,fa);
+ sp('tc',U(.18,3,-2),U(.55,3.5,-3.5),U(1.02,1,-3),2.6,2.2,fa);
+ sp('fo',U(.82,3,1),F(.25,3.5,2),F(.97,2,1),2.4,2,fa);
+ sp('fo',U(.93,-2,1),F(.3,-2,3),F(.97,-1,1.5),2.8,2.2,fa);
+ sp('fo',U(.95,1,-2),F(.3,1,-3),F(.98,1,-1.5),2.8,2,fa);
+ // ohýbač kyčle, hřebenový, hluboký pažní, hákový, lýtkové a natahovače, kloněné
+ sp('ip',T(.22,5,7),T(.02,8,9),H(.82,-1,4),2.6,1.6,tf);
+ sp('ad',H(.98,-1,6),H(.88,-3,6),H(.74,-2,3),2.2,1.2,ft);
+ sp('st',H(1.02,9,3),H(.82,9,4),H(.6,8,2),2,1.4,ft);
+ sp('br',U(.42,3.5,1),U(.72,4.2,1),F(.08,1,1),2.2,1.8,fa);
+ sp('br',U(.05,-1,1),U(.3,-3.5,1),U(.6,-3,0),1.6,1.2,fa);
+ sp('ex',L(.92,4,2),L(.6,4,4),L(.04,.5,4),1.4,1.2,fs);
+ sp('pl',L(.93,5.5,0),L(.55,6,-.5),L(.03,3,-2),1.3,1.1,fs);
+ sp('nk',T(1.22,3,0),T(1.1,6,1),T(.99,9,1),1.6,1.2,tf);
+ sp('nk',T(1.25,2,3),T(1.12,3,6),T(.99,1.5,8),1.3,1,tf);
+ // ruka a chodidlo
+ for(let i=-2;i<2;i++){tube(W,[W[0]+i*1.3+.6,W[1]-6,W[2]+1],.8,'#d9a58c');tube([an[0]+i*1.9+1,-6,an[2]+13],[an[0]+i*2.1+1,-6.5,an[2]+22],1,'#d9a58c')}
+ // hluboké a menší svaly
+ sp('rc',T(.68,4,-10),T(.8,10,-11),U(.08,2,-3),4,1.4,back);
+ sp('la',T(.56,8,-10),T(.64,13,-9),U(.2,-1,-2),2.8,1.8,back);
+ sp('er',T(.35,8,-7),T(.55,9,-8),T(.75,8,-7),2.8,1.2,back);
+ sp('ob',T(.45,11,6),T(.25,14,3),T(.04,11,5),3.6,1.4,tf);
+ sp('gm',T(.16,14,0),H(1.02,8,2),H(.62,7,1),2.6,1.8,ft);
+ sp('ad',H(1,-2,4),H(.86,-4,4),H(.7,-2,1),2.6,1.6,ft);
+ sp('ad',H(.95,-7,1),H(.45,-8,1),H(-.06,-4.5,1),1.5,1.2,ft);
+ sp('ha',H(.92,0,-5),H(.45,-1,-6.5),H(-.04,-4,-4),2.8,2,ft);
+ sp('qu',H(.85,8,-1),H(.45,9,0),H(.06,4,2),2.4,2,ft);
+ sp('ti',L(.95,4,0),L(.6,5,0),L(.03,2.5,-1),1.6,1.4,fs);
+ sp('ca',L(.8,4,-3),L(.45,4.5,-3),L(.06,1.5,-3),1.8,1.4,fs);
+ sp('ca',L(.8,-3,-3),L(.45,-4,-2.5),L(.06,-1.5,-3),2,1.4,fs);
+ sp('bi',U(.45,3,1),U(.75,4,1.5),F(.08,1,1),2.4,1.8,fa);
+ sp('fo',U(.72,4,0),F(.18,4,0),F(.92,2.5,0),2.6,2,fa);
+ sp('fo',U(.98,0,2),F(.28,0,3.5),F(1,0,1.5),2.2,1.6,fa);
+ sp('nk',T(1.3,3,-3),T(1.12,3,-5),T(.96,6,-5),2.2,1.4,back);
+
+}
+function face(p,up){const [x,y,z]=p,S='#dcae92';add(SP,mat(S),V(p),up?[8.5,11,10]:[8.5,10,11]);
+ const at=(a,h,f)=>up?[x+a,y+h,z+f]:[x+a,y+f,z-h];
+ add(SP,mat('#3a2a22'),V(at(0,4,-1.5)),up?[9,8,10]:[9,9,8]);
+ for(const q of[-1,1]){ball(at(q*3,1,9),1.1,'#222');ball(at(q*8.4,0,0),1.8,S)}ball(at(0,-2,10),1.4,S);tube(at(-2.5,-5.5,8.6),at(2.5,-5.5,8.6),.6,'#8d4a48')}
+function legs(){
+ const mid=8;let st=o('st'),lat=Math.max(0,st/2-10),s=v('s'),t=v('t'),T=v('T'),kn,hip,sh,bar;
+ const k=Math.sqrt(Math.max(.4,1-(lat/(s+t))**2)),sp=s*k,tp=t*k;
+ if(ex=='sq'){
+  const a=34*ph*R,b=o('dp')*ph*R,Tb=T-o('bar');
+  kn=[sp*Math.sin(a),sp*Math.cos(a)];
+  hip=[kn[0]-tp*Math.sin(b),kn[1]+tp*Math.cos(b)];
+  const q=Math.asin(cl((mid-hip[0])/Tb,-.2,.97));
+  sh=[hip[0]+T*Math.sin(q),hip[1]+T*Math.cos(q)];
+  bar=[mid,hip[1]+Tb*Math.cos(q)];
+ }else{
+  const g=Math.max(0,o('g')/2-v('W')/2),A=v('u')+v('f')+v('h')/2,Ap=Math.sqrt(A*A-g*g);
+  const y0=14.5+Ap,y1=(sp+tp+T)*.999,x=11-9*ph;
+  sh=[x,y0+(y1-y0)*ph];
+  const a=(st>50?8:14)*R*Math.max(0,1-ph*1.6);
+  kn=[sp*Math.sin(a),sp*Math.cos(a)];
+  const dx=sh[0]-kn[0],dy=sh[1]-kn[1],r=Math.hypot(dx,dy),d=cl(r,Math.abs(T-tp)+.1,tp+T-.01);
+  const c=(tp*tp-T*T+d*d)/(2*d),h=Math.sqrt(Math.max(0,tp*tp-c*c)),ux=dx/r,uy=dy/r;
+  hip=[kn[0]+c*ux-h*uy,kn[1]+c*uy+h*ux];
+  bar=[mid,sh[1]-Ap];
+ }
+ const low=[hip[0]+(sh[0]-hip[0])*.2,hip[1]+(sh[1]-hip[1])*.2];
+ const M={kn:Math.abs(kn[0]-mid),hip:Math.abs(hip[0]-mid),low:Math.abs(low[0]-mid)};
+ const P=(x,p)=>[x,p[1],p[0]],W=v('W')/2,dir=[(sh[0]-hip[0])/T,(sh[1]-hip[1])/T];
+ const head=[0,sh[1]+dir[1]*13+8,sh[0]+dir[0]*13+3];
+ body(P(0,hip),P(0,sh),17,12);body(P(0,sh),head,6.4);face(head,1);
+ bone(P(0,hip),P(0,sh),M.low);
+ for(const q of[-1,1]){
+  const an=[q*st/2,0,0],kp=P(q*(st/4+10+(ex=='sq'?6*ph:0)),kn),hp=P(q*10,hip),sp2=P(q*W,sh);
+  body(an,kp,5.5);body(kp,hp,9.5);
+  tube([q*st/2,-5,-7],[q*st/2*1.08,-5,21],4,SKIN,.8);
+  bone(an,kp,M.kn);bone(kp,hp,Math.max(M.kn,M.hip));
+  tube(P(0,hip),hp,1.3,col(M.hip),1,2);tube(P(0,sh),sp2,1.3,IRON,1,2);
+  const hand=ex=='sq'?[q*(W+14),bar[1],bar[0]]:[q*o('g')/2,bar[1],bar[0]];
+  const el=ex=='sq'?[q*(W+15),(sh[1]+bar[1])/2-18,(sh[0]+bar[0])/2-8]:sp2.map((a,i)=>a+(hand[i]-a)*.55);
+  body(sp2,el,6);full(q,P(0,hip),P(0,sh),fr(P(0,hip),P(0,sh)),sp2,el,hand,an,kp,hp,fr(an,kp),fr(kp,hp),[0,0,1]);body(el,hand,4.5);ball(hand,4,SKIN,1);
+  lever(kp,[kp[0],kn[1],mid],M.kn);lever(hp,[hp[0],hip[1],mid],M.hip);
+ }
+ lever(P(0,low),[0,low[1],mid],M.low);
+ tube([0,-8,mid],[0,185,mid],.35,IRON,.8,1);
+ barbell(bar[1],bar[0]);
+ return[['Koleno',M.kn],['Kyčel',M.hip],['Spodní záda',M.low]];
+}
+function bench(){
+ const u=v('u'),f=v('f')+v('h')*.4,W=v('W')/2,g=o('g')/2,fl=o('fl')*R,A=(u+f)*.999;
+ const z=2+10*(1-ph),top=Math.sqrt(Math.max(1,A*A-(g-W)**2-z*z)),h=14+(top-14)*ph;
+ const S0=[W,0,0],d=[g-W,h,z],len=Math.hypot(...d),r=cl(len,Math.abs(u-f)+.1,A),n=d.map(q=>q/len);
+ const c=(u*u-f*f+r*r)/(2*r),e=Math.sqrt(Math.max(0,u*u-c*c));
+ let p=[Math.sin(fl),-.8,Math.cos(fl)];const k=p[0]*n[0]+p[1]*n[1]+p[2]*n[2];p=p.map((q,i)=>q-k*n[i]);const pl=Math.hypot(...p);
+ const E=S0.map((q,i)=>q+n[i]*c+p[i]/pl*e);
+ const M={sh:Math.hypot(g-W,z),el:Math.hypot(E[0]-g,E[2]-z)},y=60;
+ add(BX,mat('#3b4754'),V([0,y-15,5]),[30,6,95]);
+ for(const a of[-35,45])tube([0,-8,a],[0,y-18,a],3,IRON);
+ body([0,y,0],[0,y,48],17,11);body([0,y,0],[0,y+2,-22],6.4);face([0,y+2,-27],0);
+ for(const q of[-1,1]){
+  const hp=[q*10,y-2,48],kn=[q*22,y-15,88],an=[q*26,0,82];
+  body(hp,kn,9);body(kn,an,5.5);tube([q*26,-5,75],[q*30,-5,101],4,SKIN,.8);
+  const S=[q*W,y,0],El=[q*E[0],y+E[1],E[2]],H=[q*g,y+h,z];
+  body(S,El,6.8);full(q,[0,y,48],[0,y,0],[0,1,0],S,El,H,an,kn,hp,[0,0,1],[0,1,0],[0,.5,-1]);body(El,H,4.8);ball(H,4,SKIN,1);
+  tube([0,y,0],S,1.3,IRON,1,2);ball(S,3,col(M.sh),1,3);bone(S,El,M.sh);bone(El,H,M.el);
+  tube([q*g,y-5,z],[q*g,y+75,z],.35,IRON,.8,1);
+  lever(S,[q*g,y,z],M.sh);lever(El,[q*g,y+E[1],z],M.el);
+ }
+ barbell(y+h,z);
+ return[['Rameno',M.sh],['Loket',M.el]];
+}
+let yaw=.8,pit=.3,dist=390;
+function view(){
+ const w=cv.clientWidth,h=cv.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const c=V(solo?[0,60,0]:[0,ex=='bp'?55:72,ex=='bp'?20:0]),d=dist*Math.max(1,.85/cam.aspect);
+ cam.position.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)).multiplyScalar(d).add(c);cam.lookAt(c);ren.render(scene,cam);
+}
+function draw(){
+ G.traverse(m=>m.userData.d&&m.geometry.dispose());G.clear();act=activation();const m=solo?(barbell(60,0),[]):ex=='bp'?bench():legs();view();
+ const kg=KG.w[0],row=(c,n,v)=>`<div style="border-color:${c}"><b>${n}</b><span>${v}</span></div>`;
+ $('lev').innerHTML=solo?'':levers?m.map(([n,x])=>row(col(x),n,`páka ${x.toFixed(1)} cm, od činky ${Math.round((ex=='bp'?kg/2:kg)*9.81*x/100)} Nm`)).join(''):`<p>${Math.round(kg/MX[ex]*100)} % tvého maxima</p>`+Object.keys(act).sort((a,b)=>load(b)-load(a)).map(k=>row(heat(load(k)),NM[k],Math.round(load(k)*100)+' %')).join('');
+}
+let pt=null;
+$('cm').onclick=()=>{anat=!anat;$('cm').textContent=anat?'Barvy: zátěž':'Barvy: anatomie';draw()};
+$('so').onclick=()=>{solo=!solo;$('so').textContent=solo?'Zpět na figurínu':'Detail osy';if(solo){yaw=.25;pit=.2;dist=300}else dist=390;draw()};
+$('md').onclick=()=>{levers=!levers;$('md').textContent=levers?'Ukázat svaly':'Ukázat páky';draw()};
+cv.onpointerdown=e=>{pt=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.ondblclick=()=>{dist=dist>200?130:390;view()};
+cv.onpointermove=e=>{if(!pt)return;yaw-=(e.clientX-pt[0])*.01;pit=cl(pit+(e.clientY-pt[1])*.008,-.1,1.45);pt=[e.clientX,e.clientY];view()};
+cv.onpointerup=cv.onpointercancel=()=>pt=null;
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=cl(dist+e.deltaY*.3,90,650);view()},{passive:false});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{[yaw,pit]=b.dataset.v.split(',').map(Number);view()});
+addEventListener('resize',view);
+function slider(box,obj,k,after){
+ const[val,n,a,b]=obj[k],l=document.createElement('label');
+ l.innerHTML=`${n}<span>${val}</span><input type="range" min="${a}" max="${b}" value="${val}">`;
+ l.lastChild.oninput=e=>{obj[k][0]=+e.target.value;l.querySelector('span').textContent=e.target.value;after()};
+ box.append(l);
+}
+function setup(){
+ $('tabs').innerHTML='';
+ for(const k in L){const b=document.createElement('button');b.textContent=L[k].name;b.setAttribute('aria-pressed',k==ex);b.onclick=()=>{ex=k;ph=k=='dl'?0:k=='bp'?0:1;setup()};$('tabs').append(b)}
+ $('ctl').innerHTML='';
+ for(const k in L[ex].c)slider($('ctl'),L[ex].c,k,draw);
+ const P={p:[Math.round(ph*100),'Fáze pohybu (%): 0 = hluboko / dole',0,100]};
+ if(ex=='sq')P.p[1]='Fáze pohybu (%): 0 = stoj, 100 = dole';
+ slider($('ctl'),P,'p',()=>{ph=P.p[0]/100;draw()});
+ const num=(t,v,set)=>{const l=document.createElement('label');l.className='num';l.innerHTML=`${t}<span><input type="number" inputmode="decimal" min="25" max="400" step="2.5" value="${v}"> kg</span>`;l.querySelector('input').onchange=e=>{const n=cl(+e.target.value||25,25,400);e.target.value=n;set(n);draw()};$('ctl').prepend(l)};
+ num('Tvoje maximum v tomto cviku',MX[ex],n=>MX[ex]=n);num('Váha na čince',KG.w[0],n=>{KG.w[0]=n;anat=false;$('cm').textContent='Barvy: anatomie'});
+ draw();
+}
+for(const k in D)slider($('dim'),D,k,draw);
+$('play').onclick=()=>{
+ if(anim)return;const t0=performance.now();anim=1;
+ const step=t=>{const q=Math.min((t-t0)/2800,1),w=(1-Math.cos(q*2*Math.PI))/2;
+  ph=ex=='bp'?1-w:w;draw();
+  if(q<1)requestAnimationFrame(step);else{anim=0;$('count').textContent='Opakování: '+(++reps);setup()}};
+ requestAnimationFrame(step);
+};
+setup();
+</script></body></html>
